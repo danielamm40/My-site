@@ -347,6 +347,7 @@ b,strong{font-weight:600}
 .wrow input,.wrow select{width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:1rem;color:var(--ink);min-height:44px}
 .watch .chipsrow{margin-top:6px}
 .watch .chipsrow button{background:var(--bg)}
+.watch .chipsrow button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .watch .none{margin:0;color:var(--muted)}
 .dlist2{display:grid;gap:12px;max-width:760px}
 .deal{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:22px;padding:10px;color:var(--ink);text-decoration:none;transition:transform .2s,box-shadow .2s}
@@ -357,6 +358,19 @@ b,strong{font-weight:600}
 .drop{display:inline-block;margin-top:4px;background:var(--accent);color:var(--on-accent);border-radius:999px;padding:1px 10px;font-size:.8rem;font-weight:600}
 #view-deals section{padding-bottom:90px}
 @media (max-width:420px){.dock .tab{padding:9px 11px}}
+/* ---- destinations in a trip ---- */
+.lrow{display:grid;grid-template-columns:minmax(0,1.6fr) 150px 30px;gap:10px;align-items:end;margin-bottom:10px}
+.lrow .x{width:30px;height:30px;border-radius:50%;background:var(--bg);margin-bottom:7px}
+.combo{position:relative}
+.combol{position:absolute;z-index:6;inset-inline:0;top:calc(100% + 4px);background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh2);padding:6px;display:grid;gap:2px;max-height:300px;overflow-y:auto}
+.combol button{display:flex;justify-content:space-between;gap:10px;align-items:baseline;text-align:start;padding:10px 12px;border-radius:12px;color:var(--ink);font-size:1rem}
+.combol button:hover,.combol button:focus-visible{background:var(--soft)}
+.combol b{font-weight:500}.combol span{color:var(--muted);font-size:.85rem}
+.combol p{margin:0;padding:8px 12px;color:var(--muted);font-size:.85rem}
+.route2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.route2 span{background:var(--soft);border-radius:16px;padding:8px 14px;display:grid}
+.route2 b{font-weight:500}.route2 small{color:var(--muted);font-size:.8rem}.route2 i{font-style:normal;color:var(--muted)}
+@media (max-width:700px){.lrow{grid-template-columns:minmax(0,1fr) 30px}.lrow label{grid-column:1}.lrow .x{grid-row:1;grid-column:2}.pform fieldset.full .lrow label:first-of-type{grid-column:1}}
 /* ---- trip list ---- */
 .tact{max-width:640px;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .tact .btn{padding:14px;border-radius:18px}
@@ -559,9 +573,9 @@ dialog{overflow-x:hidden}
   <div class="head" style="padding-top:20px"><h2 style="font-size:2rem" id="planH">הטיולים שלי</h2><p><span id="planSub"></span> <span id="syncNote">נשמר בדפדפן הזה.</span></p></div>
   <div id="planList" class="grid tlist"></div>
   <form class="pform" id="pform" autocomplete="off">
-    <fieldset><legend>לאן</legend>
-      <label>יעד<select id="p-dest" data-pl="dest"></select></label>
-      <label id="p-name-l" hidden>שם היעד<input id="p-name" data-pl="name" placeholder="למשל: טוקיו"></label>
+    <fieldset class="full"><legend>לאן</legend>
+      <div id="p-legs" class="wide"></div>
+      <button type="button" class="btn ghost wide" data-ladd style="justify-self:start">+ יעד נוסף באותו טיול</button>
     </fieldset>
     <fieldset><legend>טיסה הלוך</legend>
       <label>תאריך<input type="date" id="p-od" data-pl="o.d"></label>
@@ -1558,7 +1572,7 @@ ${d.st.map(x=>`- ${x[0]} | ${x[1]} | ${x[2]}`).join('\n')}
   cur.aiBusy=false;if($('#dlg').open&&cur)drawDlg();
 }
 function aiAccept(){
-  let p=plans.find(x=>x.dest===cur.id);if(!p){p=blank();p.dest=cur.id;plans.unshift(p)}pl=p;plOpen=true;chat=[];
+  let p=plans.find(x=>x.dest===cur.id);if(!p){p=blank();p.legs[0].dest=cur.id;p.dest=cur.id;plans.unshift(p)}pl=p;plOpen=true;chat=[];
   pl.x={};pl.hide={};pl.ai=true;cur.ai.days.forEach((y,i)=>pl.x[i]=y.items.map(i=>({t:i.t,x:i.x,a:i.a})));
   pEdit=!pl.o.d;pDay=0;savePl();fillPlanForm();renderHotels();renderPlan();$('#dlg').close();location.hash='plan';show('plan');scrollTo(0,0);
   toast(pl.o.d?'הלו״ז עבר לטיול שלי':'הלו״ז עבר. הוסיפו תאריכי טיסה כדי לראות אותו');
@@ -1571,7 +1585,7 @@ const aiBox=()=>`<div class="aibox"><h3>ספרו לעוזר מה בא לכם</h3
     <button type="button" class="btn" data-aiok>מאשרים, להעביר לטיול שלי</button><p class="note">הלו״ז ייכנס לטיול של היעד הזה ב״הטיולים שלי״, ויחליף את מה שהיה בו. את הטיסות ומקומות הלינה מוסיפים שם. כדאי לבדוק כתובות ושעות פתיחה, העוזר יכול לטעות.</p></div>`:''}</div>`;
 let chat=[],chatBusy=false;
 function tripContext(){
-  const d=D.find(x=>x.id===pl.dest),name=d?d.n+', '+d.w:(pl.name||'לא נבחר יעד');let t=`יעד: ${name}.`;
+  const d=D.find(x=>x.id===pl.legs[0].dest),name=pl.legs.map(l=>{const x=D.find(z=>z.id===l.dest);return (x?x.n+', '+x.w:l.name)+(l.from?' (מ-'+l.from+')':'')}).filter(Boolean).join(' ואז ')||'לא נבחר יעד';let t=`יעדים: ${name}.`;
   if(pl.o.d&&pl.b.d){const d0=pdate(pl.o.d),n=Math.round((pdate(pl.b.d)-d0)/864e5)+1;t+=` תאריכים: ${pl.o.d} עד ${pl.b.d} (${n} ימים). טיסה הלוך ${pl.o.t1||'?'}-${pl.o.t2||'?'}, חזור ${pl.b.t1||'?'}-${pl.b.t2||'?'}.\nלינה: ${pl.hs.map(h=>(h.n||'לא צוין')+(h.a?' ('+h.a+')':'')+(h.from?' מ-'+h.from:'')).join('; ')}.\nהלוח:\n`;
     if(n>0&&n<=30)for(let i=0;i<n;i++)t+=`יום ${i+1}: ${dayItems(i,n,d,d0).map(x=>fm(x.m)+' '+x.t.replace(/&[a-z]+;/g,' ')).join(', ')}\n`}
   else t+=' עוד לא הוזנו תאריכים.';
@@ -1669,6 +1683,9 @@ document.addEventListener('click',e=>{
   else if(ds.del){if(ds.sure){trips=trips.filter(t=>t.id!==ds.del);persist();render()}else{b.dataset.sure=1;b.textContent='למחוק? לחצו שוב'}}
   else if('close' in ds)$('#dlg').close();
   else if(ds.xadd){const i=ds.xadd,x=$('#xx-'+i).value.trim();if(x){(pl.x[i]=pl.x[i]||[]).push({t:$('#xt-'+i).value||'12:00',x});pAdd='';savePl();renderPlan()}}
+  else if(ds.lpick){const[i,id]=ds.lpick.split(':');setLegDest(+i,id)}
+  else if('ladd' in ds){pl.legs.push({dest:'',name:'',from:''});renderLegs();$('#p-ld-'+(pl.legs.length-1)).focus()}
+  else if(ds.ldel){pl.legs.splice(+ds.ldel,1);savePl();renderLegs();renderPlan()}
   else if('hadd' in ds){pl.hs.push({n:'',a:'',from:''});savePl();renderHotels();$('#p-hn-'+(pl.hs.length-1)).focus()}
   else if(ds.hdel){pl.hs.splice(+ds.hdel,1);savePl();renderHotels();renderPlan()}
   else if(ds.int){const i=pl.int.indexOf(ds.int);i<0?pl.int.push(ds.int):pl.int.splice(i,1);savePl();renderPlan()}
@@ -1693,7 +1710,7 @@ document.addEventListener('click',e=>{
   else if('pedit' in ds){pEdit=!pEdit;renderPlan();if(pEdit)$('#pform').scrollIntoView({block:'start'})}
   else if(ds.padd){const k=pDay+':'+ds.padd;pAdd=pAdd===k?'':k;renderPlan()}
   else if(ds.xdel){const[i,j]=ds.xdel.split(':');pl.x[i].splice(+j,1);savePl();renderPlan()}
-  else if('toplan' in ds){let p=plans.find(x=>x.dest===cur.id);if(!p){p=blank();p.dest=cur.id;plans.unshift(p);pl=p;savePl()}$('#dlg').close();location.hash='plan';show('plan');openTrip(p,!p.o.d)}
+  else if('toplan' in ds){let p=plans.find(x=>x.dest===cur.id);if(!p){p=blank();p.legs[0].dest=cur.id;p.dest=cur.id;plans.unshift(p);pl=p;savePl()}$('#dlg').close();location.hash='plan';show('plan');openTrip(p,!p.o.d)}
   else if(ds.wdel){watch.dests=watch.dests.filter(x=>x!==ds.wdel);saveWatch();renderWatch()}
   else if(ds.wmonth){const m=+ds.wmonth,i=watch.months.indexOf(m);i<0?watch.months.push(m):watch.months.splice(i,1);saveWatch();renderWatch()}
   else if('pback' in ds){plOpen=false;watchShared();renderPlan();scrollTo(0,0)}
@@ -1728,21 +1745,35 @@ function spin(){
 $('#credits').innerHTML=D.filter(d=>PHOTO[d.id]).map(d=>`<a href="${PHOTO[d.id][2]}" target="_blank" rel="noopener">${d.n}</a> (${PHOTO[d.id][0]}, ${PHOTO[d.id][1]})`).join(' · ');
 
 /* ---------- my trip schedule ---------- */
-const blank=()=>({id:'t'+Date.now().toString(36)+Math.floor(Math.random()*900+100),dest:'',name:'',o:{d:'',t1:'',t2:''},b:{d:'',t1:'',t2:''},hs:[{n:'',a:'',from:''}],x:{},int:[],hide:{},pack:{},packX:[],bud:{total:'',items:[]}});
-const fixT=p=>{const b=blank();if(p.h&&!p.hs)p.hs=[{n:p.h.n||'',a:p.h.a||'',from:''}];return Object.assign(b,p,{id:p.id||b.id,o:Object.assign(b.o,p.o),b:Object.assign(b.b,p.b)})};
+const blank=()=>({id:'t'+Date.now().toString(36)+Math.floor(Math.random()*900+100),legs:[{dest:'',name:'',from:''}],dest:'',name:'',o:{d:'',t1:'',t2:''},b:{d:'',t1:'',t2:''},hs:[{n:'',a:'',from:''}],x:{},int:[],hide:{},pack:{},packX:[],bud:{total:'',items:[]}});
+const fixT=p=>{const b=blank();if(p.h&&!p.hs)p.hs=[{n:p.h.n||'',a:p.h.a||'',from:''}];if(!Array.isArray(p.legs)||!p.legs.length)p.legs=[{dest:p.dest==='other'?'':(p.dest||''),name:p.name||'',from:''}];return Object.assign(b,p,{id:p.id||b.id,o:Object.assign(b.o,p.o),b:Object.assign(b.b,p.b)})};
 let plans=[],gone=[],plOpen=false;
 try{const sv=JSON.parse(localStorage.getItem('mifras.plans'));if(sv&&Array.isArray(sv.list)){plans=sv.list.map(fixT);gone=sv.gone||[]}else{const old=JSON.parse(localStorage.getItem('mifras.plan'));if(old&&(old.dest||old.name||(old.o&&old.o.d)))plans=[fixT(old)]}}catch(e){}
 let pl=plans[0]||blank();
-const hasContent=p=>p.dest||p.name||p.o.d||p.b.d||p.hs.some(h=>h.n||h.a)||Object.keys(p.x).length;
-const savePl=()=>{pl._t=Date.now();if(pl.share)pl._dirty=1;if(!plans.includes(pl)&&hasContent(pl))plans.unshift(pl);try{localStorage.setItem('mifras.plans',JSON.stringify({list:plans,gone}))}catch(e){}pushPlans()};
+const hasContent=p=>p.legs.some(l=>l.dest||l.name)||p.o.d||p.b.d||p.hs.some(h=>h.n||h.a)||Object.keys(p.x).length;
+const savePl=()=>{pl._t=Date.now();pl.dest=pl.legs[0].dest;pl.name=pl.legs[0].name;if(pl.share)pl._dirty=1;if(!plans.includes(pl)&&hasContent(pl))plans.unshift(pl);try{localStorage.setItem('mifras.plans',JSON.stringify({list:plans,gone}))}catch(e){}pushPlans()};
 const toMin=t=>t?+t.slice(0,2)*60+ +t.slice(3,5):null,fm=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const pdate=v=>{const[a,b,c]=v.split('-').map(Number);return new Date(a,b-1,c)};
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mapL=a=>`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}" target="_blank" rel="noopener">מפה</a>`;
 function fillPlanForm(){
-  $('#p-dest').innerHTML='<option value="">בחרו יעד</option>'+[...D].sort((a,b)=>a.n.localeCompare(b.n,'he')).map(d=>`<option value="${d.id}">${d.n}, ${d.w}</option>`).join('')+'<option value="other">יעד אחר</option>';
   document.querySelectorAll('[data-pl]').forEach(e=>{const[k,j]=e.dataset.pl.split('.');e.value=(j?pl[k][j]:pl[k])||''});
-  $('#p-name-l').hidden=pl.dest!=='other';
+  renderLegs();
+}
+const legName=l=>{const d=D.find(x=>x.id===l.dest);return d?d.n:(l.name||'')};
+function renderLegs(){
+  $('#p-legs').innerHTML=pl.legs.map((l,i)=>`<div class="lrow"><label class="combo">${i?'יעד '+(i+1):'יעד'}<input id="p-ld-${i}" data-li="${i}" value="${esc(legName(l))}" placeholder="התחילו להקליד, למשל: רומא" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="combo-${i}"><div class="combol" id="combo-${i}" role="listbox" hidden></div></label><label>${i?'מתאריך':'מיום ההגעה'}<input type="date" data-li2="${i}" id="p-lf-${i}" value="${i?esc(l.from):pl.o.d}" ${i?'':'disabled'}></label>${i?`<button type="button" class="x" data-ldel="${i}" aria-label="הסרת היעד">×</button>`:'<span></span>'}</div>`).join('');
+}
+function comboShow(i){
+  const inp=$('#p-ld-'+i),box=$('#combo-'+i);if(!inp||!box)return;const q=inp.value.trim();
+  const m=D.filter(d=>!q||(d.n+' '+d.w).includes(q)).sort((a,b)=>(b.n.startsWith(q)?1:0)-(a.n.startsWith(q)?1:0)||a.n.localeCompare(b.n,'he')).slice(0,7);
+  box.innerHTML=m.map(d=>`<button type="button" role="option" data-lpick="${i}:${d.id}"><b>${d.n}</b><span>${d.w}</span></button>`).join('')+(q&&!D.some(d=>d.n===q)?`<p>לא ברשימה? ״${esc(q)}״ יישמר כיעד משלכם, בלי המלצות.</p>`:'');
+  box.hidden=!box.innerHTML;inp.setAttribute('aria-expanded',!box.hidden);
+}
+function setLegDest(i,id){pl.legs[i].dest=id;pl.legs[i].name='';savePl();renderLegs();renderPlan()}
+function legsOf(n,d0){
+  const L=[{l:pl.legs[0],start:0}];pl.legs.slice(1).filter(l=>l.from&&(l.dest||l.name)).forEach(l=>{const st=Math.round((pdate(l.from)-d0)/864e5);if(st>0&&st<n)L.push({l,start:st})});
+  L.sort((a,b)=>a.start-b.start);return L.map((x,k)=>({d:D.find(z=>z.id===x.l.dest),name:legName(x.l),start:x.start,len:(L[k+1]?L[k+1].start:n)-x.start}));
 }
 let pDay=0,pEdit=false,pAdd='';
 
@@ -1755,8 +1786,9 @@ function renderHotels(){
   $('#p-hotels').innerHTML=pl.hs.map((h,i)=>`<div class="hrow"><label>שם<input data-hi="${i}" data-hf="n" id="p-hn-${i}" value="${esc(h.n)}" placeholder="מלון או דירה"></label><label>כתובת<input data-hi="${i}" data-hf="a" id="p-ha-${i}" value="${esc(h.a)}" placeholder="רחוב, עיר" dir="auto"></label><label>${i?'מתאריך':'מיום ההגעה'}<input type="date" data-hi="${i}" data-hf="from" id="p-hf-${i}" value="${i?esc(h.from):pl.o.d}" ${i?'':'disabled'}></label>${i?`<button type="button" class="x" data-hdel="${i}" aria-label="הסרת מקום הלינה">×</button>`:'<span></span>'}</div>`).join('');
 }
 function dayItems(i,n,d,d0){
-  const name=d?d.n:(pl.name||'היעד'),car=d&&d.c[3]>0,arr=toMin(pl.o.t2),dep=toMin(pl.b.t1),H=hotelAt(i,d0),Hp=i?hotelAt(i-1,d0):H;
-  const stops=d&&n>1?plan(d,Math.min(Math.max(n,2),14),st.styles,st.walk,d0.getMonth()+1):[],ds=(stops[Math.min(i,stops.length-1)]||[]).slice();
+  const LG=legsOf(n,d0);let k=0;LG.forEach((x,q)=>{if(x.start<=i)k=q});const lg=LG[k],j=i-lg.start,hop=k>0&&j===0;d=lg.d;
+  const name=LG[0].name||'היעד',car=d&&d.c[3]>0,arr=toMin(pl.o.t2),dep=toMin(pl.b.t1),H=hotelAt(i,d0),Hp=i?hotelAt(i-1,d0):H;
+  const stops=d&&n>1?plan(d,Math.min(Math.max(lg.len+(k===0&&LG.length>1?1:0),2),14),st.styles,st.walk,d0.getMonth()+1):[],ds=(stops[Math.min(j,stops.length-1)]||[]).slice();
   const S=(m,x)=>({m,t:x[0],s:x[2],a:x[1],sg:1,k:'stop'}),M=(m,t,s)=>({m,t,s,sg:1,k:'meal'}),first=i===0,last=i===n-1&&n>1;let it=[];
   if(first){
     if(pl.o.t1)it.push({m:toMin(pl.o.t1),t:'המראה מישראל',s:'להגיע לנתב״ג שלוש שעות לפני'});
@@ -1773,8 +1805,9 @@ function dayItems(i,n,d,d0){
   if(!first&&!last){
     const move=H!==Hp;
     if(move)it.push({m:660,t:'צ׳ק־אאוט מ'+hname(Hp),s:'עוברים היום למקום לינה חדש',a:Hp.a},{m:900,t:'צ׳ק־אין ב'+hname(H),s:'אפשר להשאיר מזוודות אם מגיעים מוקדם',a:H.a});
-    if(ds[0])it.push(S(move?720:570,ds[0]));else if(!move)it.push({m:600,t:'בוקר פתוח',s:d?'יום חופשי: חוף, קניות או נסיעת נוף':'',sg:1,k:'stop'});
-    it.push(M(780,'ארוחת צהריים'));if(ds[1]&&!move)it.push(S(900,ds[1]));it.push(M(1200,'ארוחת ערב'));
+    if(hop)it.push({m:540,t:'מעבר ל'+esc(lg.name),s:'נסיעה או טיסה בין היעדים. כדאי לבדוק זמני נסיעה במפות.'});
+    if(ds[0])it.push(S(hop?930:move?720:570,ds[0]));else if(!move&&!hop)it.push({m:600,t:'בוקר פתוח',s:d?'יום חופשי: חוף, קניות או נסיעת נוף':'',sg:1,k:'stop'});
+    it.push(M(780,'ארוחת צהריים'));if(ds[1]&&!move&&!hop)it.push(S(900,ds[1]));it.push(M(1200,'ארוחת ערב'));
   }
   if(pl.ai)it=it.filter(x=>!x.sg);
   const cu=(pl.x[i]||[]).map((c,j)=>({m:toMin(c.t)??0,t:esc(c.x),a:c.a,q:c.q,cu:j})),hid=pl.hide[i]||[];let changed=0;
@@ -1786,9 +1819,10 @@ function dayItems(i,n,d,d0){
     if(!clash(x.m,120))return true;
     changed++;const slot=[570,900,1020].find(m=>m!==x.m&&free(m)&&!first&&!last);
     if(slot&&x.a){x.m=slot;x.mv=1;return true}return false});
-  it=it.concat(cu).sort((a,b)=>a.m-b.m);it.changed=changed;it.hidden=hid.length;it.hotel=H;return it;
+  it=it.concat(cu).sort((a,b)=>a.m-b.m);it.changed=changed;it.hidden=hid.length;it.hotel=H;it.leg=d;it.legName=lg.name;it.legs=LG;return it;
 }
-function packList(d){
+function packList(d0_){
+  const LD=pl.legs.map(l=>D.find(x=>x.id===l.dest)).filter(Boolean),d=LD[0];
   const L=['דרכונים בתוקף לחצי שנה לפחות','ביטוח נסיעות','כרטיס אשראי בינלאומי ומעט מזומן','אישורי הזמנה לטיסות וללינה','מטען לטלפון ומטען נייד','תרופות קבועות'],m=pl.o.d?pdate(pl.o.d).getMonth()+1:0;
   if(d){if(d.c[3])L.push('רישיון נהיגה (ורישיון בינלאומי אם נדרש)','אישור השכרת הרכב');
     if(['cyprus','ayianapa','malta','london','scotland','dubai','abudhabi','maldives'].includes(d.id))L.push('מתאם לשקע בריטי (שלושה פינים)');
@@ -1796,6 +1830,7 @@ function packList(d){
     if(d.s.beach>=2)L.push('בגדי ים, קרם הגנה וכובע');
     if(m&&temp(d,m)<=10)L.push('מעיל חם, כפפות וכובע צמר');else if(m&&temp(d,m)<=18)L.push('ז׳קט ושכבה חמה לערב');
     if(d.walk>1)L.push('נעלי הליכה נוחות')}
+  LD.slice(1).forEach(x=>{if(x.c[3]&&!L.some(v=>v.startsWith('רישיון נהיגה')))L.push('רישיון נהיגה (ורישיון בינלאומי אם נדרש)','אישור השכרת הרכב');if(x.s.beach>=2&&!L.includes('בגדי ים, קרם הגנה וכובע'))L.push('בגדי ים, קרם הגנה וכובע');if(['cyprus','ayianapa','malta','london','scotland','dubai','abudhabi','maldives'].includes(x.id)&&!L.includes('מתאם לשקע בריטי (שלושה פינים)'))L.push('מתאם לשקע בריטי (שלושה פינים)')});
   return L.concat(pl.packX);
 }
 function planExtras(d,n,d0,it){
@@ -1814,9 +1849,9 @@ function planExtras(d,n,d0,it){
     <label class="chk"><input type="checkbox" id="shareOn"${pl.share?' checked':''}><span>טיול משותף: כל מי שהדף משותף איתו רואה ועורך את אותו לוח</span></label><p class="note">כדי שבן הזוג יראה את הטיול, שתפו איתו את הדף מתפריט השיתוף של Claude, ואז סמנו כאן. בלי הסימון הטיול נשאר פרטי.</p></details>`;
 }
 function exportHtml(){
-  const d=D.find(x=>x.id===pl.dest),name=d?d.n:(pl.name||'הטיול שלנו'),d0=pdate(pl.o.d),n=Math.round((pdate(pl.b.d)-d0)/864e5)+1;let h='';
+  const d=D.find(x=>x.id===pl.legs[0].dest),name=tripName(pl),d0=pdate(pl.o.d),n=Math.round((pdate(pl.b.d)-d0)/864e5)+1;let h='';
   for(let i=0;i<n;i++){const it=dayItems(i,n,d,d0),day=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+i);
-    h+=`<h2>יום ${i+1} · ${day.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})}</h2><table>${it.map(x=>`<tr><td class="t">${fm(x.m)}</td><td><b>${x.t}</b>${x.s?`<br><small>${x.s}</small>`:''}${x.a?`<br><small dir="auto">${esc(x.a)}</small>`:''}</td></tr>`).join('')}</table>${i<n-1?`<p class="n">לינה: ${hname(it.hotel)}${it.hotel.a?' · '+esc(it.hotel.a):''}</p>`:''}`}
+    h+=`<h2>יום ${i+1} · ${day.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})}${it.legs.length>1&&it.legName?' · '+esc(it.legName):''}</h2><table>${it.map(x=>`<tr><td class="t">${fm(x.m)}</td><td><b>${x.t}</b>${x.s?`<br><small>${x.s}</small>`:''}${x.a?`<br><small dir="auto">${esc(x.a)}</small>`:''}</td></tr>`).join('')}</table>${i<n-1?`<p class="n">לינה: ${hname(it.hotel)}${it.hotel.a?' · '+esc(it.hotel.a):''}</p>`:''}`}
   return `<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(name)}</title><style>body{font-family:Arial,sans-serif;max-width:680px;margin:24px auto;padding:0 16px;color:#111;line-height:1.5}h1{font-weight:400}h2{font-size:1.1rem;margin:26px 0 8px;border-bottom:2px solid #111;padding-bottom:4px}table{width:100%;border-collapse:collapse}td{padding:7px 0;border-bottom:1px solid #ddd;vertical-align:top}td.t{width:64px;font-weight:bold}small,.n{color:#555}</style><h1>${esc(name)}</h1><p>הלוך ${pl.o.d} · ${pl.o.t1||''} ← ${pl.o.t2||''}<br>חזור ${pl.b.d} · ${pl.b.t1||''} ← ${pl.b.t2||''}</p>${h}</html>`;
 }
 async function doExport(){
@@ -1824,7 +1859,7 @@ async function doExport(){
   try{const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(dl){await dl.save({filename:fn,data:blob});toast('הקובץ נשמר');return}}catch(e){if(e&&e.code==='declined')return}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.append(a);a.click();a.remove();toast('הקובץ ירד למכשיר')}catch(e){toast('לא ניתן לשמור קובץ בתצוגה הזו')}
 }
-const tripName=p=>{const d=D.find(x=>x.id===p.dest);return d?d.n:(p.name||'טיול חדש')};
+const tripName=p=>p.legs.map(legName).filter(Boolean).join(' + ')||'טיול חדש';
 function tripMeta(p){
   if(!p.o.d)return ['בלי תאריך','טיוטה'];
   const a=pdate(p.o.d),now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),dd=Math.round((a-t0)/864e5),n=p.b.d?Math.round((pdate(p.b.d)-a)/864e5)+1:0;
@@ -1841,16 +1876,17 @@ function renderPlan(){
   $('#planList').hidden=plOpen;$('#chatBox').hidden=!plOpen;
   if(!plOpen){$('#pform').hidden=true;$('#planDays').innerHTML='';$('#tripActs').hidden=true;renderList();return}
   $('#planH').innerHTML='<button type="button" class="link back" data-pback>‹ כל הטיולים</button>';$('#planSub').textContent='מלאו את פרטי הטיסות והלינה, והלוח ייבנה סביבם.';
-  const el=$('#planDays'),d=D.find(x=>x.id===pl.dest),name=d?d.n:(pl.name||'טיול חדש'),ok=pl.o.d&&pl.b.d;
+  const el=$('#planDays'),name=tripName(pl),ok=pl.o.d&&pl.b.d;let d=D.find(x=>x.id===pl.legs[0].dest);
   $('#tripActs').hidden=false;
   const d0=ok?pdate(pl.o.d):null,n=ok?Math.round((pdate(pl.b.d)-d0)/864e5)+1:0,bad=ok&&(n<1||n>30);
   $('#pform').hidden=ok&&!bad&&!pEdit;
   if(!ok){el.innerHTML='<div class="empty">הכניסו את תאריכי הטיסה הלוך וחזור, והלוח היומי יופיע כאן. שעות ההמראה והנחיתה ומקומות הלינה ישובצו בו אוטומטית.</div>';return}
   if(bad){el.innerHTML='<div class="empty">תאריך החזרה צריך להיות אחרי תאריך היציאה, ועד 30 ימים ממנו.</div>';return}
   pDay=Math.max(0,Math.min(n-1,pDay));
-  const dt=i=>new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+i),fd=(x,o)=>x.toLocaleDateString('he-IL',o),code=d?AIR[d.id]:'';
+  const dt=i=>new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+i),fd=(x,o)=>x.toLocaleDateString('he-IL',o),code=d?AIR[d.id]:'',LG0=legsOf(n,d0),dB=LG0[LG0.length-1].d,codeB=dB?AIR[dB.id]:'';
   const leg=(a,b,l,r)=>`<div class="f"><div><b>${a||'--:--'}</b><small>${l}</small></div><i></i><div><b>${b||'--:--'}</b><small>${r}</small></div></div>`;
   const it=lastIt=dayItems(pDay,n,d,d0),parts=[['בוקר',0,720,'09:00'],['צהריים',720,1080,'14:00'],['ערב',1080,9999,'20:00']];
+  d=it.leg;
   const nights={};for(let i=0;i<n-1;i++){const h=hotelAt(i,d0),k=pl.hs.indexOf(h);(nights[k]=nights[k]||[]).push(i)}
   const hcards=Object.entries(nights).map(([k,a])=>{const h=pl.hs[k];return `<div class="hcard"><div><b>${hname(h)}</b><small>${a.length} לילות · ${fd(dt(a[0]),{day:'numeric',month:'numeric'})} עד ${fd(dt(a[a.length-1]+1),{day:'numeric',month:'numeric'})}</small>${h.a?`<small dir="auto">${esc(h.a)}</small>`:''}</div>${h.a?mapL(h.a):''}</div>`}).join('')||`<div class="hcard"><div><b>מקום הלינה</b><small>עוד לא הוספתם</small></div></div>`;
   const H=it.hotel,near=H.a||H.n||(d?PLACE[d.id]:pl.name)||'',have=it.map(x=>x.t);
@@ -1858,9 +1894,10 @@ function renderPlan(){
     const own=d&&tag?d.st.map((x,j)=>[x,j]).filter(([x])=>x[3].split(',').includes(tag)&&!have.includes(x[0])).slice(0,2).map(([x,j])=>`<div class="idea"><div><b>${x[0]}</b><small>${x[2]}</small></div><button type="button" class="plus" data-ideast="${j}:${k}" aria-label="הוספה ליום">+</button></div>`).join(''):'';
     return own+`<div class="idea"><div><b>${lb} ליד ${esc(H.n||near.split(',')[0]||'מקום הלינה')}</b><small><a href="https://www.google.com/maps/search/${encodeURIComponent(q+' near '+near)}" target="_blank" rel="noopener">תוצאות אמיתיות במפות Google</a></small></div><button type="button" class="plus" data-idea="${k}" aria-label="הוספה ליום">+</button></div>`}).join('');
   el.innerHTML=`<div class="phead"><h2>${esc(name)}</h2><button type="button" class="link" data-pedit>${pEdit?'סיום עריכה':'עריכת פרטים'}</button></div>
-  <div class="bp"><small>הלוך · ${fd(d0,{weekday:'long',day:'numeric',month:'long'})}</small>${leg(pl.o.t1,pl.o.t2,'TLV',code)}<hr><small>חזור · ${fd(dt(n-1),{weekday:'long',day:'numeric',month:'long'})}</small>${leg(pl.b.t1,pl.b.t2,code,'TLV')}</div>
+  <div class="bp"><small>הלוך · ${fd(d0,{weekday:'long',day:'numeric',month:'long'})}</small>${leg(pl.o.t1,pl.o.t2,'TLV',code)}<hr><small>חזור · ${fd(dt(n-1),{weekday:'long',day:'numeric',month:'long'})}</small>${leg(pl.b.t1,pl.b.t2,codeB,'TLV')}</div>
+  ${it.legs.length>1?`<div class="route2">${it.legs.map(x=>`<span><b>${esc(x.name||'יעד')}</b><small>${x.len} ימים · מ־${fd(dt(x.start),{day:'numeric',month:'numeric'})}</small></span>`).join('<i>←</i>')}</div>`:''}
   ${hcards}
-  <div class="dnav"><button type="button" class="arrow" data-pday="-1" aria-label="היום הקודם" ${pDay?'':'disabled'}>›</button><span class="cur">יום ${pDay+1} מתוך ${n} · ${fd(dt(pDay),{weekday:'long',day:'numeric',month:'numeric'})}</span><button type="button" class="arrow" data-pday="1" aria-label="היום הבא" ${pDay<n-1?'':'disabled'}>‹</button></div>
+  <div class="dnav"><button type="button" class="arrow" data-pday="-1" aria-label="היום הקודם" ${pDay?'':'disabled'}>›</button><span class="cur">יום ${pDay+1} מתוך ${n} · ${fd(dt(pDay),{weekday:'long',day:'numeric',month:'numeric'})}${it.legs.length>1&&it.legName?' · '+esc(it.legName):''}</span><button type="button" class="arrow" data-pday="1" aria-label="היום הבא" ${pDay<n-1?'':'disabled'}>‹</button></div>
   ${pl.ai?`<p class="adapt">הלו״ז נבנה עם העוזר. <button type="button" class="link" data-aioff>חזרה להצעות הרגילות</button></p>`:''}
   ${it.changed?`<p class="adapt">התוכנית עודכנה סביב מה שהוספתם: ${it.changed} הצעות הוזזו או הוסרו כדי לפנות זמן.</p>`:''}
   ${parts.map(([t,lo,hi,def],k)=>{const li=it.filter(x=>x.m>=lo&&x.m<hi),open=pAdd===pDay+':'+k;return `<div class="part"><h3><span>${t}</span><button type="button" class="plus" data-padd="${k}" aria-label="הוספה ל${t}">${open?'×':'+'}</button></h3>
@@ -1874,8 +1911,13 @@ function renderPlan(){
   <p class="note">שעות בצהוב הן קבועות (טיסות, לינה ומה שהוספתם). שעות באפור הן הצעות, ואפשר להסיר אותן ב-×.${d?` <a href="#planner" data-openid="${d.id}" style="color:inherit">לכל ההמלצות ליעד</a>`:''}</p>`;
   if(pAdd)$('#xx-'+pDay)?.focus();
 }
-$('#pform').addEventListener('input',e=>{const hf=e.target.dataset.hf;if(hf){pl.hs[+e.target.dataset.hi][hf]=e.target.value;savePl();renderPlan();return}
-  const k=e.target.dataset.pl;if(!k)return;const[a,b]=k.split('.');if(b)pl[a][b]=e.target.value;else pl[a]=e.target.value;$('#p-name-l').hidden=pl.dest!=='other';if(k==='o.d')renderHotels();savePl();renderPlan()});
+$('#pform').addEventListener('input',e=>{const T=e.target,hf=T.dataset.hf;if(hf){pl.hs[+T.dataset.hi][hf]=T.value;savePl();renderPlan();return}
+  if(T.dataset.li!=null){const l=pl.legs[+T.dataset.li],v=T.value.trim(),m=D.find(d=>d.n===v);l.dest=m?m.id:'';l.name=m?'':v;savePl();renderPlan();comboShow(+T.dataset.li);return}
+  if(T.dataset.li2!=null){pl.legs[+T.dataset.li2].from=T.value;savePl();renderPlan();return}
+  const k=T.dataset.pl;if(!k)return;const[a,b]=k.split('.');if(b)pl[a][b]=T.value;else pl[a]=T.value;if(k==='o.d'){renderHotels();const f=$('#p-lf-0');if(f)f.value=pl.o.d}savePl();renderPlan()});
+$('#pform').addEventListener('focusin',e=>{if(e.target.dataset.li!=null)comboShow(+e.target.dataset.li)});
+$('#pform').addEventListener('focusout',e=>{if(e.target.dataset.li!=null){const i=e.target.dataset.li;setTimeout(()=>{const b=$('#combo-'+i);if(b&&!b.contains(document.activeElement))b.hidden=true},180)}});
+$('#pform').addEventListener('keydown',e=>{if(e.target.dataset.li!=null&&e.key==='Enter'){e.preventDefault();const o=$('#combo-'+e.target.dataset.li+' [data-lpick]');if(o)o.click()}});
 $('#pform').addEventListener('submit',e=>e.preventDefault());
 $('#planDays').addEventListener('change',e=>{const t=e.target;
   if(t.dataset.pack){pl.pack[t.dataset.pack]=t.checked;pl.ui='pack';savePl();renderPlan()}
